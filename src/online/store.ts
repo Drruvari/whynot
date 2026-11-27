@@ -3,8 +3,10 @@ import type Peer from "peerjs"
 import type { DataConnection } from "peerjs"
 
 import type { Player, PlayerSymbol } from "@/lib/types"
+import { MAX_BEERS, MAX_BOMBS, MIN_BEERS, MIN_BOMBS, TOTAL_ROUNDS } from "@/games/beer-bomb/rules"
 import { useBeerBomb } from "@/games/beer-bomb/store"
 import type { BeerBombData } from "@/games/beer-bomb/types"
+import { MAX_CHAMBERS, MIN_CHAMBERS } from "@/games/roulette/rules"
 import { useRoulette } from "@/games/roulette/store"
 import type { RouletteData } from "@/games/roulette/types"
 import { useApp } from "@/store/app"
@@ -92,11 +94,13 @@ function isBeerBombData(value: unknown): value is BeerBombData {
     isRecord(value) &&
     typeof value.inProgress === "boolean" &&
     ["play", "result", "round-over", "night-over"].includes(String(value.phase)) &&
-    isIntegerInRange(value.round, 1, 6) &&
-    value.totalRounds === 6 &&
-    isIntegerInRange(value.bombCount, 1, 4) &&
+    isIntegerInRange(value.round, 1, TOTAL_ROUNDS) &&
+    value.totalRounds === TOTAL_ROUNDS &&
+    isIntegerInRange(value.bombCount, MIN_BOMBS, MAX_BOMBS) &&
+    isIntegerInRange(value.beerCount, MIN_BEERS, MAX_BEERS) &&
     Array.isArray(value.cells) &&
-    value.cells.length <= 10 &&
+    value.cells.length <= MAX_BEERS &&
+    (!value.inProgress || value.cells.length === value.beerCount) &&
     value.cells.every(
       (cell) =>
         isRecord(cell) &&
@@ -125,10 +129,10 @@ function isRouletteData(value: unknown): value is RouletteData {
     isRecord(value) &&
     typeof value.inProgress === "boolean" &&
     ["aim", "result"].includes(String(value.phase)) &&
-    isIntegerInRange(value.chamberCount, 4, 8) &&
+    isIntegerInRange(value.chamberCount, MIN_CHAMBERS, MAX_CHAMBERS) &&
     isIntegerInRange(value.bullets, 1, value.chamberCount - 1) &&
     Array.isArray(value.chambers) &&
-    value.chambers.length <= 12 &&
+    value.chambers.length <= MAX_CHAMBERS &&
     (value.chambers.length === 0 || value.chambers.length === value.chamberCount) &&
     value.chambers.every((chamber) => typeof chamber === "boolean") &&
     isIntegerInRange(value.index, 0, value.chamberCount - 1) &&
@@ -197,6 +201,7 @@ function captureSnapshot(): GameSnapshot {
     round: beerBombState.round,
     totalRounds: beerBombState.totalRounds,
     bombCount: beerBombState.bombCount,
+    beerCount: beerBombState.beerCount,
     cells: beerBombState.cells,
     playerIds: beerBombState.playerIds,
     turnIndex: beerBombState.turnIndex,
