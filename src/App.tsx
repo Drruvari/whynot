@@ -2,16 +2,21 @@ import { HomeScreen } from "@/screens/HomeScreen"
 import { PlayScreen } from "@/screens/PlayScreen"
 import { PlayersDrawer } from "@/screens/PlayersScreen"
 import { SettingsScreen } from "@/screens/SettingsScreen"
+import { RoomScreen } from "@/online/RoomScreen"
 import { useWakeLock } from "@/hooks/use-wake-lock"
 import { useApp } from "@/store/app"
+import { useRoom } from "@/online/store"
 
 export function App() {
   const screen = useApp((state) => state.screen)
+  const roomStatus = useRoom((state) => state.status)
   useWakeLock(screen === "play")
+  const showRoom = screen === "room" || (roomStatus === "connected" && screen !== "play")
 
   return (
     <div className="flex size-full min-h-0 flex-col bg-background">
-      {screen === "home" ? <HomeScreen /> : null}
+      {showRoom ? <RoomScreen /> : null}
+      {!showRoom && screen === "home" ? <HomeScreen /> : null}
       {screen === "settings" ? <SettingsScreen /> : null}
       {screen === "play" ? <PlayScreen /> : null}
       <PlayersDrawer />

@@ -1,21 +1,9 @@
-# React + TypeScript + Vite + shadcn/ui
+# WhyNot
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+WhyNot is a small party-game app built with React, TypeScript, and Vite.
 
-## Adding components
+## Online rooms
 
-To add components to your app, run the following command:
+Create a room from **Play online**, then share the invite link or six-character code. Friends can join without creating accounts. Beer Bomb and Roulette synchronize their game state across the room; the other games are still local-only.
 
-```bash
-npx shadcn@latest add button
-```
-
-This will place the ui components in the `src/components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button"
-```
+Rooms use PeerJS's public signaling service and browser WebRTC connections, so no project keys or server setup are needed. Everyone needs internet access, and the deployed app must use HTTPS (localhost is fine for development). Some restrictive networks may block direct peer connections, and the public signaling service does not guarantee availability. The host's browser must stay open for the room to remain active.

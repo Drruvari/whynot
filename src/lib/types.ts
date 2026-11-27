@@ -15,7 +15,7 @@ export type Player = {
 
 export type GameId = "beer-bomb" | "spy" | "roulette" | "wobble" | "chaos-court"
 
-export type Screen = "home" | "settings" | "play"
+export type Screen = "home" | "settings" | "play" | "room"
 
 export type MotionPref = "system" | "full" | "reduced"
 

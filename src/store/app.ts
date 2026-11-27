@@ -16,6 +16,7 @@ type AppState = {
   keepAwake: boolean
   confirmExit: boolean
   goHome: () => void
+  goRoom: () => void
   openPlayers: () => void
   closePlayers: () => void
   goSettings: () => void
@@ -50,6 +51,7 @@ export const useApp = create<AppState>()(
           activeGameId: null,
           playersOpen: false,
         }),
+      goRoom: () => set({ screen: "room", playersOpen: false }),
       openPlayers: () => set({ playersOpen: true, setupGameId: null }),
       closePlayers: () => set({ playersOpen: false }),
       goSettings: () =>

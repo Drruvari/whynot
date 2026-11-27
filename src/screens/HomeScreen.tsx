@@ -1,4 +1,4 @@
-import { GearIcon, PlusIcon } from "@phosphor-icons/react"
+import { GearIcon, PlusIcon, WifiHighIcon } from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
 import { GameIcon } from "@/components/game/GameIcon"
@@ -42,6 +42,7 @@ export function HomeScreen() {
   const players = useSession((state) => state.players)
   const openPlayers = useApp((state) => state.openPlayers)
   const goSettings = useApp((state) => state.goSettings)
+  const goRoom = useApp((state) => state.goRoom)
   const openSetup = useApp((state) => state.openSetup)
   const startGame = useApp((state) => state.startGame)
   const beerBomb = useBeerBomb()
@@ -88,6 +89,15 @@ export function HomeScreen() {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        <button
+          type="button"
+          onClick={goRoom}
+          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 border border-go/40 bg-elevated text-xs font-semibold tracking-[0.18em] text-go uppercase active:translate-[2px]"
+        >
+          <WifiHighIcon weight="bold" size={18} />
+          Play online
+        </button>
+
         <p className="mt-5 font-display text-[2.35rem] leading-[0.92] font-extrabold tracking-tight uppercase">
           What are we
           <br />
