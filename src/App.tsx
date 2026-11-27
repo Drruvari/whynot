@@ -11,7 +11,11 @@ export function App() {
   const screen = useApp((state) => state.screen)
   const roomStatus = useRoom((state) => state.status)
   useWakeLock(screen === "play")
-  const showRoom = screen === "room" || (roomStatus === "connected" && screen !== "play")
+  const hasRoomInvite = new URLSearchParams(window.location.search).has("room")
+  const showRoom =
+    screen === "room" ||
+    (roomStatus === "connected" && screen !== "play") ||
+    (screen === "home" && roomStatus === "idle" && hasRoomInvite)
 
   return (
     <div className="flex size-full min-h-0 flex-col bg-background">

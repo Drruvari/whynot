@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { GameButton } from "@/components/game/GameButton"
 import { GameHeader, GameScreen } from "@/components/game/GameScreen"
 import { haptic } from "@/lib/haptic"
@@ -8,9 +8,41 @@ import { DiscussionClock } from "./components/DiscussionClock"
 import { RolePass } from "./components/RolePass"
 import { MAX_PLAYERS, MIN_PLAYERS } from "./rules"
 import { useSpy } from "./store"
+import { OnlineSpyGame } from "./OnlineSpyGame"
+import { useRoom } from "@/online/store"
 import "./spy.css"
 
 export function SpyGame() {
+  const roomStatus = useRoom((state) => state.status)
+  const roomRole = useRoom((state) => state.role)
+  const round = useSpy((state) => state.round)
+  const start = useSpy((state) => state.start)
+  const players = useSession((state) => state.players)
+  const onlineRoundInitialized = useRef(false)
+
+  useEffect(() => {
+    if (roomStatus === "connected") {
+      if (roomRole !== "host" || onlineRoundInitialized.current) return
+      onlineRoundInitialized.current = true
+      const currentRound = useSpy.getState().round
+      const playerIds = new Set(players.map((player) => player.id))
+      if (
+        !currentRound ||
+        currentRound.players.length !== players.length ||
+        currentRound.players.some((player) => !playerIds.has(player.id))
+      ) {
+        start(players)
+      }
+      return
+    }
+    onlineRoundInitialized.current = false
+    if (!round) start()
+  }, [players, roomRole, roomStatus, round, start])
+
+  return roomStatus === "connected" ? <OnlineSpyGame /> : <LocalSpyGame />
+}
+
+function LocalSpyGame() {
   const round = useSpy((state) => state.round)
   const start = useSpy((state) => state.start)
   const markSeen = useSpy((state) => state.markSeen)
@@ -18,10 +50,6 @@ export function SpyGame() {
   const players = useSession((state) => state.players)
   const [revealed, setRevealed] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
-
-  useEffect(() => {
-    if (!useSpy.getState().round) start()
-  }, [start])
 
   function newRound() {
     setRevealed(false)

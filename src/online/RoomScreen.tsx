@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowLeftIcon, CopyIcon, WifiHighIcon, WifiSlashIcon } from "@phosphor-icons/react"
 
 import { GameSetupDrawer } from "@/components/game/GameSetupDrawer"
@@ -6,7 +6,10 @@ import { GameIcon } from "@/components/game/GameIcon"
 import { Logo } from "@/components/Logo"
 import { GAMES } from "@/games/catalog"
 import { useApp } from "@/store/app"
+import { useSession } from "@/store/session"
 import { useRoom } from "@/online/store"
+
+const ONLINE_NAME_KEY = "whynot-online-name"
 
 export function RoomScreen() {
   const status = useRoom((state) => state.status)
@@ -20,13 +23,58 @@ export function RoomScreen() {
   const clearError = useRoom((state) => state.clearError)
   const goHome = useApp((state) => state.goHome)
   const openSetup = useApp((state) => state.openSetup)
-  const [name, setName] = useState("")
+  const savedName =
+    window.localStorage.getItem(ONLINE_NAME_KEY) ||
+    useSession.getState().players[0]?.name ||
+    ""
+  const [name, setName] = useState(() => savedName)
   const [roomCode, setRoomCode] = useState(
     () => new URLSearchParams(window.location.search).get("room")?.toUpperCase() ?? ""
   )
   const [copied, setCopied] = useState(false)
+  const autoJoinAttempted = useRef(false)
   const connected = status === "connected"
   const isHost = role === "host"
+
+  useEffect(() => {
+    if (
+      autoJoinAttempted.current ||
+      status !== "idle" ||
+      !savedName.trim() ||
+      !/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode)
+    ) {
+      return
+    }
+    autoJoinAttempted.current = true
+    join(roomCode, savedName)
+  }, [join, roomCode, savedName, status])
+
+  function createRoom() {
+    const displayName = name.trim().slice(0, 12)
+    if (!displayName) return
+    window.localStorage.setItem(ONLINE_NAME_KEY, displayName)
+    create(displayName)
+  }
+
+  function joinRoom() {
+    const displayName = name.trim().slice(0, 12)
+    if (!displayName) return
+    autoJoinAttempted.current = true
+    window.localStorage.setItem(ONLINE_NAME_KEY, displayName)
+    join(roomCode, displayName)
+  }
+
+  function backToHome() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete("room")
+    window.history.replaceState(window.history.state, "", url)
+    goHome()
+  }
+
+  function leaveRoom() {
+    if (status !== "idle") leave()
+    backToHome()
+  }
 
   async function copyInvite() {
     const inviteUrl = new URL(window.location.href)
@@ -47,7 +95,7 @@ export function RoomScreen() {
         <button
           type="button"
           aria-label="Back"
-          onClick={connected || status === "connecting" ? leave : goHome}
+          onClick={leaveRoom}
           className="flex size-11 items-center justify-center text-muted-foreground"
         >
           <ArrowLeftIcon weight="bold" size={20} />
@@ -82,6 +130,7 @@ export function RoomScreen() {
               </span>
               <input
                 autoComplete="nickname"
+                autoFocus={Boolean(roomCode) && !name}
                 maxLength={12}
                 value={name}
                 onChange={(event) => {
@@ -96,7 +145,7 @@ export function RoomScreen() {
             <button
               type="button"
               disabled={!name.trim()}
-              onClick={() => create(name)}
+              onClick={createRoom}
               className="min-h-14 bg-go px-4 text-sm font-bold tracking-[0.16em] text-background uppercase disabled:opacity-40"
             >
               Create room
@@ -122,7 +171,7 @@ export function RoomScreen() {
               <button
                 type="button"
                 disabled={!name.trim() || roomCode.trim().length !== 6}
-                onClick={() => join(roomCode, name)}
+                onClick={joinRoom}
                 className="mt-3 min-h-14 w-full border border-border bg-card px-4 text-sm font-bold tracking-[0.16em] uppercase disabled:opacity-40"
               >
                 Join room
@@ -195,7 +244,7 @@ export function RoomScreen() {
                   Pick a game
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  {GAMES.filter((game) => game.id === "beer-bomb" || game.id === "roulette").map((game) => (
+                  {GAMES.filter((game) => game.id === "beer-bomb" || game.id === "roulette" || game.id === "spy").map((game) => (
                     <button
                       key={game.id}
                       type="button"
@@ -214,7 +263,7 @@ export function RoomScreen() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs/relaxed text-muted-foreground">
-                  Beer Bomb and Roulette are ready for online rooms. Other games stay local for now.
+                  Spy sends each role privately to its player's device. Wobble and Pantomime stay local for now.
                 </p>
               </section>
             ) : (
